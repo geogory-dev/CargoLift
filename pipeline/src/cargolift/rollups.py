@@ -58,6 +58,8 @@ def build_rollups(enriched: list[dict]) -> list[dict]:
     )
     rollups: list[dict] = []
     for row in grouped.iter_rows(named=True):
+        if not row["dep_icao"] or not row["arr_icao"]:
+            continue
         payload_sum = row["estimated_payload_kg_sum"]
         base = {
             "grain": row["grain"],
@@ -90,6 +92,8 @@ def build_rollups(enriched: list[dict]) -> list[dict]:
         )
     )
     for row in airports.iter_rows(named=True):
+        if not row["dep_icao"]:
+            continue
         payload_sum = row["estimated_payload_kg_sum"]
         rollups.append(
             {

@@ -9,6 +9,10 @@ import httpx
 
 log = logging.getLogger("cargolift.opensky")
 
+
+class AircraftMetadataGone(RuntimeError):
+    """The aircraft metadata route has been removed."""
+
 TOKEN_URL = (
     "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token"
 )
@@ -67,7 +71,8 @@ class OpenSkyClient:
                 self._token = None
                 continue
             # Airport flight queries return 404 when that day has no flights.
-            if response.status_code == 404:
+            # Aircraft metadata returns 410 now that OpenSky has removed that route.
+            if response.status_code in (404, 410):
                 return response
             response.raise_for_status()
             return response
@@ -88,6 +93,8 @@ class OpenSkyClient:
 
     def aircraft(self, icao24: str) -> dict | None:
         response = self._request("GET", f"{API_ROOT}/metadata/aircraft/icao/{icao24.lower()}")
+        if response.status_code == 410:
+            raise AircraftMetadataGone(icao24)
         if response.status_code == 404:
             return None
         payload = response.json()
@@ -154,6 +161,9 @@ def load_registry_from_api(client: OpenSkyClient, icao24s: list[str], limit: int
     for icao24 in icao24s[:limit]:
         try:
             meta = client.aircraft(icao24)
+        except AircraftMetadataGone:
+            log.warning("OpenSky aircraft metadata is gone. Flights will load without those types.")
+            break
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code == 404:
                 continue
