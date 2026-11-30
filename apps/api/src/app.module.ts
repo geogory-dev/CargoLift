@@ -6,10 +6,12 @@ import { AppController } from './health.controller';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { AdminGuard, SessionGuard } from './auth/guards';
-import { DatabaseService } from './database.service';
+import { DatabaseModule } from './database.module';
+import { LiveModule } from './live/live.module';
 import { ReadController } from './read.controller';
 
 @Module({
+  imports: [DatabaseModule, LiveModule],
   controllers: [
     AppController,
     ReadController,
@@ -18,6 +20,6 @@ import { ReadController } from './read.controller';
     AdminController,
     AiController,
   ],
-  providers: [DatabaseService, AuthService, SessionGuard, AdminGuard],
+  providers: [AuthService, SessionGuard, AdminGuard],
 })
 export class AppModule {}
