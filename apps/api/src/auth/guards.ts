@@ -12,9 +12,9 @@ import { AuthService } from './auth.service';
 export class SessionGuard implements CanActivate {
   constructor(private readonly auth: AuthService) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
-    const user = this.auth.readSession(req);
+    const user = await this.auth.currentUser(req);
     if (!user) throw new UnauthorizedException('Sign in required.');
     req.user = user;
     return true;
@@ -25,9 +25,9 @@ export class SessionGuard implements CanActivate {
 export class AdminGuard implements CanActivate {
   constructor(private readonly auth: AuthService) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
-    const user = this.auth.readSession(req);
+    const user = await this.auth.currentUser(req);
     if (!user) throw new UnauthorizedException('Sign in required.');
     if (user.role !== 'admin')
       throw new ForbiddenException('Admin role required.');

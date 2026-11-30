@@ -101,6 +101,19 @@ export class AuthService implements OnModuleInit {
     return { token, user };
   }
 
+  async currentUser(req: Request): Promise<SessionUser | null> {
+    const session = this.readSession(req);
+    if (!session) return null;
+    const found = await this.db.query<{
+      id: string;
+      email: string;
+      role: SessionUser['role'];
+    }>('SELECT id::text, email, role FROM users WHERE id = $1', [session.id]);
+    const row = found.rows[0];
+    if (!row || (row.role !== 'admin' && row.role !== 'viewer')) return null;
+    return { id: row.id, email: row.email, role: row.role };
+  }
+
   readSession(req: Request): SessionUser | null {
     const token = req.cookies?.[COOKIE] as string | undefined;
     if (!token) return null;

@@ -204,6 +204,7 @@ export class AnalystPage implements OnInit {
         body: JSON.stringify({ question }),
       });
       if (!response.ok) {
+        if (response.status === 401) await this.auth.refresh();
         this.error.set(await this.httpError(response));
         return;
       }
@@ -240,6 +241,7 @@ export class AnalystPage implements OnInit {
               ...turn,
               warning: event.groundingWarning ?? '',
               trace: event.traceId ?? '',
+              error: turn.answer.trim() ? turn.error : 'The analyst looked up the data and stopped before writing an answer.',
             }));
           }
           if (event.type === 'error') {
@@ -268,13 +270,16 @@ export class AnalystPage implements OnInit {
 
   private async httpError(response: Response) {
     if (response.status === 429) return DAILY_CAP_MESSAGE;
-    if (response.status === 503) return UNAVAILABLE_MESSAGE;
+    let message = '';
     try {
       const body = (await response.json()) as { message?: unknown };
-      if (typeof body.message === 'string' && body.message.trim()) return body.message;
+      if (typeof body.message === 'string') message = body.message.trim();
     } catch {
       /* body was not JSON */
     }
+    if (response.status === 503 && /GEMINI_API_KEY/.test(message)) return UNAVAILABLE_MESSAGE;
+    if (message) return message;
+    if (response.status === 503) return UNAVAILABLE_MESSAGE;
     return 'The analyst refused the question.';
   }
 }

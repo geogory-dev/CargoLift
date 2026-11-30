@@ -47,8 +47,8 @@ export class AuthController {
   }
 
   @Get('me')
-  me(@Req() req: Request) {
-    const user = this.auth.readSession(req);
+  async me(@Req() req: Request) {
+    const user = await this.auth.currentUser(req);
     if (!user) throw new UnauthorizedException('Sign in required.');
     return user;
   }

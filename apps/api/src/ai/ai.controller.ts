@@ -155,6 +155,8 @@ export class AiController {
       prompt: question,
       tools,
       stopWhen: ai.stepCountIs(6),
+      prepareStep: ({ stepNumber }) =>
+        stepNumber >= 5 ? { toolChoice: 'none' as const } : undefined,
       telemetry: tracingEnabled()
         ? { functionId: 'generate-analyst-answer' }
         : { isEnabled: false },
