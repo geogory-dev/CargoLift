@@ -4,6 +4,7 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsOption } from 'echarts';
 import { Api } from '../core/api';
 import { CategoryTotal, RollupRow, kg, sumByCategory } from '../split';
+import { chartProviders } from '../ui/charts';
 import { BODY_LABELS, type BodyCategory, liftChart } from '../ui/chart-theme';
 import { Card } from '../ui/card';
 import { DataTable, TableColumn } from '../ui/data-table';
@@ -19,6 +20,7 @@ const BODY_KEYS = ['freighter', 'belly', 'unknown'] as const;
 @Component({
   selector: 'app-explore',
   imports: [NgxEchartsDirective, EmptyState, RouterLink, Card, DataTable, InlineAlert, Tabs],
+  providers: chartProviders,
   template: `
     <header class="page-header">
       <div>

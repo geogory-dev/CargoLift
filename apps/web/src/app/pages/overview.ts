@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgxEchartsDirective } from 'ngx-echarts';
+import { chartProviders } from '../ui/charts';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
 import { RollupRow, kg, kgCompact } from '../split';
@@ -141,6 +142,7 @@ interface LiftSummary {
     InlineAlert,
     EmptyState,
   ],
+  providers: chartProviders,
   template: `
     <header class="page-header">
       <div>

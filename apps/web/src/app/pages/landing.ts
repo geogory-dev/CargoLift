@@ -7,6 +7,7 @@ import { Auth } from '../core/auth';
 import { RunSource } from '../core/run-source';
 import { SourceBadge } from '../ui/source-badge';
 import { kgCompact, RollupRow } from '../split';
+import { chartProviders } from '../ui/charts';
 import { liftChart } from '../ui/chart-theme';
 
 /**
@@ -25,6 +26,7 @@ interface TrendResponse {
 @Component({
   selector: 'app-landing',
   imports: [RouterLink, NgxEchartsDirective, SourceBadge],
+  providers: chartProviders,
   template: `
     <div class="landing">
       <header class="landing-header">
