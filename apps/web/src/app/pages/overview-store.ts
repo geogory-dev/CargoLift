@@ -22,6 +22,7 @@ import {
   formatDay,
   formatTimestamp,
   num,
+  showFlightCounts,
   summarizeLift,
   uniquePeriods,
 } from './overview-model';
@@ -51,12 +52,18 @@ export class OverviewStore {
   readonly lanesError = signal('');
   readonly alertsError = signal('');
   readonly stale = signal(false);
+  readonly topRoutes = signal<TopRouteRow[]>([]);
+  readonly callsigns = signal<CallsignRow[]>([]);
+  readonly extrasLoading = signal(true);
+  readonly extrasError = signal('');
 
   readonly airports = computed(() => this.coverage()?.in_scope_airports ?? []);
   readonly issues = computed(() => this.quality()?.issues ?? []);
   readonly lanes = computed(() => buildLanes(this.routeResults()));
   readonly recentAlerts = computed(() => this.alerts().slice(0, RECENT_ALERTS));
+  readonly showingFlights = computed(() => showFlightCounts(this.hubs()));
   private readonly liftSummary = computed(() => summarizeLift(this.hubs()));
+  private readonly flightSummary = computed(() => summarizeLift(this.hubs(), 'flight_count'));
 
   readonly pageDescription = computed(() => {
     const base = 'Estimated departing air-cargo lift for Hong Kong, Kuala Lumpur, and Singapore.';
@@ -73,15 +80,17 @@ export class OverviewStore {
   readonly failedNotes = computed(() => this.quality()?.run?.notes?.trim() || 'The latest pipeline run failed.');
 
   readonly liftValue = computed(() => {
-    const latest = this.liftSummary().latestKg;
-    return latest === null ? null : kgCompact(latest, false);
+    const summary = this.activeSummary();
+    if (summary.latestKg === null) return null;
+    return this.showingFlights() ? kg(summary.latestKg) : kgCompact(summary.latestKg, false);
   });
-  readonly liftDelta = computed(() => this.liftSummary().delta);
+  readonly liftDelta = computed(() => this.activeSummary().delta);
   readonly liftHint = computed(() => {
-    const summary = this.liftSummary();
+    const summary = this.activeSummary();
     if (summary.latestKg === null) return 'HKG, KUL, and SIN, departing only';
     const parts = [`Week of ${formatDay(summary.week ?? '')}`, 'HKG, KUL, and SIN'];
-    if (summary.previousKg === 0) parts.push('Previous week was 0 kg');
+    if (this.showingFlights()) parts.push('Payload was not sourced');
+    else if (summary.previousKg === 0) parts.push('Previous week was 0 kg');
     return parts.join(' · ');
   });
 
@@ -89,17 +98,20 @@ export class OverviewStore {
     const hubs = this.hubs();
     const periods = uniquePeriods(hubs.map((hub) => hub.rows));
     if (!periods.length) return null;
+    const flights = this.showingFlights();
     return liftChart({
       categories: periods.map((period) => formatDay(period)),
       xAxisName: 'Week',
-      yAxisName: 'Departing lift (kg)',
+      yAxisName: flights ? 'Departing flights' : 'Departing lift (kg)',
+      measure: flights ? 'count' : 'kg',
       series: hubs.map((hub) => ({
         name: hub.iata,
         color: hub.color,
         data: periods.map((period) => {
           const rows = hub.rows.filter((row) => row.period_start === period);
           if (!rows.length) return null;
-          return rows.reduce((sum, row) => sum + row.estimated_payload_kg_sum, 0);
+          const field = flights ? 'flight_count' : 'estimated_payload_kg_sum';
+          return rows.reduce((sum, row) => sum + row[field], 0);
         }),
       })),
     });
@@ -158,8 +170,12 @@ export class OverviewStore {
     });
   }
 
+  private activeSummary() {
+    return this.showingFlights() ? this.flightSummary() : this.liftSummary();
+  }
+
   private async loadPublic() {
-    await Promise.all([this.loadCoverage(), this.loadQuality(), this.loadTrends(), this.loadLanes()]);
+    await Promise.all([this.loadCoverage(), this.loadQuality(), this.loadTrends(), this.loadLanes(), this.loadExtras()]);
   }
 
   private async loadCoverage() {
@@ -262,6 +278,23 @@ export class OverviewStore {
     }
   }
 
+  private async loadExtras() {
+    this.extrasLoading.set(true);
+    this.extrasError.set('');
+    try {
+      const [routes, callsigns] = await Promise.all([
+        this.api.get<{ routes: TopRouteRow[] }>('/capacity/top-routes?metric=flight_count&limit=8'),
+        this.api.get<{ callsigns: CallsignRow[] }>('/flights/callsigns?limit=8'),
+      ]);
+      this.topRoutes.set(routes.routes ?? []);
+      this.callsigns.set(callsigns.callsigns ?? []);
+    } catch (error) {
+      this.extrasError.set(errorMessage(error, 'Could not load route and callsign counts.'));
+    } finally {
+      this.extrasLoading.set(false);
+    }
+  }
+
   private async loadAlerts() {
     const request = ++this.alertRequest;
     this.alertsPhase.set('pending');
@@ -278,4 +311,16 @@ export class OverviewStore {
       this.alertsPhase.set('error');
     }
   }
+}
+
+export interface TopRouteRow {
+  origin_icao: string;
+  dest_icao: string;
+  flight_count: number;
+  estimated_payload_kg_sum: number;
+}
+
+export interface CallsignRow {
+  prefix: string;
+  flights: number;
 }

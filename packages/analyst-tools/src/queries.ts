@@ -8,7 +8,26 @@ export function createPool(connectionString: string): Pool {
     types.setTypeParser(1700, (value) => Number(value));
     parsersReady = true;
   }
-  return new Pool({ connectionString });
+  // Long-running NestJS and MCP processes keep a node-postgres pool.
+  // The Neon serverless driver is for edge and one-shot HTTP calls.
+  // Pass the pooled DATABASE_URL here. Migrations use DATABASE_URL_UNPOOLED.
+  return new Pool({ connectionString: forNodePostgres(connectionString) });
+}
+
+function forNodePostgres(connectionString: string): string {
+  const queryIndex = connectionString.indexOf('?');
+  if (queryIndex === -1) return connectionString;
+  const params = new URLSearchParams(connectionString.slice(queryIndex + 1));
+  // pg treats sslmode=require as verify-full and warns on every connect.
+  // Neon's certificate already satisfies that check.
+  if (params.get('sslmode') === 'require') {
+    params.set('sslmode', 'verify-full');
+  }
+  // node-postgres does not implement SCRAM channel binding. libpq still reads the raw URL.
+  params.delete('channel_binding');
+  const query = params.toString();
+  const base = connectionString.slice(0, queryIndex);
+  return query ? `${base}?${query}` : base;
 }
 
 export interface Db {
@@ -258,6 +277,22 @@ export async function listTopRoutes(
     [run.id, grain, args.airport?.toUpperCase() ?? null, args.period_start ?? null, limit],
   );
   return { grain, metric, data_source: run.source, routes: rows, payload_note: disclaimerFor(run.source) };
+}
+
+export async function listTopCallsigns(db: Db, args: { limit?: number }) {
+  const run = await latestSuccess(db);
+  if (!run) return { callsigns: [] };
+  const limit = Math.min(args.limit ?? 8, 20);
+  const { rows } = await db.query(
+    `SELECT left(upper(btrim(callsign)), 3) AS prefix, COUNT(*)::int AS flights
+     FROM flights_enriched
+     WHERE run_id = $1 AND callsign IS NOT NULL AND length(btrim(callsign)) >= 3
+     GROUP BY 1
+     ORDER BY flights DESC, prefix
+     LIMIT $2`,
+    [run.id, limit],
+  );
+  return { data_source: run.source, callsigns: rows };
 }
 
 export async function listRecentAlerts(db: Db, args: { scope?: string; limit?: number }) {

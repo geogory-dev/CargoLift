@@ -171,4 +171,9 @@ describe('ReadController capacity query checks', () => {
       BadRequestException,
     );
   });
+
+  it('rejects a route ranking limit outside 1 to 20', () => {
+    expect(() => controller.topRoutes('0')).toThrow(BadRequestException);
+    expect(() => controller.callsigns('21')).toThrow(BadRequestException);
+  });
 });

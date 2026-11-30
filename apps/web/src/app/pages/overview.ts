@@ -19,7 +19,7 @@ import {
   kgText as formatKg,
   num,
 } from './overview-model';
-import { OverviewStore } from './overview-store';
+import { OverviewStore, type CallsignRow, type TopRouteRow } from './overview-store';
 
 @Component({
   selector: 'app-overview',
@@ -48,9 +48,9 @@ import { OverviewStore } from './overview-store';
 
     <div class="grid-kpi">
       <app-kpi-card
-        label="Estimated departing lift, latest week"
+        [label]="showingFlights() ? 'Departing flights, latest week' : 'Estimated departing lift, latest week'"
         [value]="liftValue()"
-        unit="kg"
+        [unit]="showingFlights() ? 'flights' : 'kg'"
         [delta]="liftDelta()"
         deltaLabel="vs previous week"
         [hint]="liftHint()"
@@ -71,8 +71,8 @@ import { OverviewStore } from './overview-store';
     </div>
 
     <app-card
-      heading="Weekly departing lift by airport"
-      description="One series per airport: HKG, KUL, and SIN. Colours mark the airport. Each value sums departing kilograms across freighter, belly, and unknown."
+      [heading]="showingFlights() ? 'Weekly departing flights by airport' : 'Weekly departing lift by airport'"
+      [description]="showingFlights() ? 'One series per airport: HKG, KUL, and SIN. Kilograms were not sourced for this run, so the bars are flight counts.' : 'One series per airport: HKG, KUL, and SIN. Colours mark the airport. Each value sums departing kilograms across freighter, belly, and unknown.'"
     >
       <div class="stack">
         @if (trendsError()) {
@@ -109,6 +109,46 @@ import { OverviewStore } from './overview-store';
           caption="Lanes between in-scope hubs"
         />
       </app-card>
+    </div>
+
+    <div class="stack">
+      @if (extrasError()) {
+        <app-inline-alert tone="error">{{ extrasError() }}</app-inline-alert>
+      }
+      <div class="grid-2">
+        <app-card
+          heading="Busiest routes"
+          description="Complete routes in the latest week, ranked by flights. Airports outside KUL, SIN, and HKG are included."
+          [flush]="true"
+        >
+          <app-data-table
+            [columns]="routeColumns"
+            [rows]="topRoutes()"
+            [loading]="extrasLoading()"
+            [rowKey]="routeKey"
+            [skeletonRows]="8"
+            maxHeight=""
+            emptyMessage="No complete routes in this run."
+            caption="Busiest routes"
+          />
+        </app-card>
+        <app-card
+          heading="Callsign prefixes"
+          description="The first three letters of each callsign, counted across the loaded flights."
+          [flush]="true"
+        >
+          <app-data-table
+            [columns]="callsignColumns"
+            [rows]="callsigns()"
+            [loading]="extrasLoading()"
+            [rowKey]="callsignKey"
+            [skeletonRows]="8"
+            maxHeight=""
+            emptyMessage="No callsigns in this run."
+            caption="Callsign prefixes"
+          />
+        </app-card>
+      </div>
     </div>
 
     <app-card heading="Recent alerts" description="The percentage is how much estimated kilograms changed.">
@@ -272,6 +312,10 @@ export class OverviewPage {
   protected readonly airports = this.store.airports;
   protected readonly issues = this.store.issues;
   protected readonly lanes = this.store.lanes;
+  protected readonly topRoutes = this.store.topRoutes;
+  protected readonly callsigns = this.store.callsigns;
+  protected readonly extrasLoading = this.store.extrasLoading;
+  protected readonly extrasError = this.store.extrasError;
   protected readonly recentAlerts = this.store.recentAlerts;
   protected readonly pageDescription = this.store.pageDescription;
   protected readonly caveat = this.store.caveat;
@@ -279,6 +323,7 @@ export class OverviewPage {
   protected readonly runSource = this.store.runSource;
   protected readonly runFailed = this.store.runFailed;
   protected readonly failedNotes = this.store.failedNotes;
+  protected readonly showingFlights = this.store.showingFlights;
   protected readonly liftValue = this.store.liftValue;
   protected readonly liftDelta = this.store.liftDelta;
   protected readonly liftHint = this.store.liftHint;
@@ -292,6 +337,31 @@ export class OverviewPage {
     { key: 'icao', label: 'Code', mono: true },
     { key: 'name', label: 'Name' },
     { key: 'city', label: 'City' },
+  ];
+  protected readonly routeColumns: TableColumn<TopRouteRow>[] = [
+    {
+      key: 'route',
+      label: 'Route',
+      mono: true,
+      value: (row) => `${row.origin_icao}–${row.dest_icao}`,
+    },
+    {
+      key: 'flights',
+      label: 'Flights',
+      align: 'right',
+      value: (row) => row.flight_count,
+      format: (row) => kg(row.flight_count),
+    },
+  ];
+  protected readonly callsignColumns: TableColumn<CallsignRow>[] = [
+    { key: 'prefix', label: 'Prefix', mono: true },
+    {
+      key: 'flights',
+      label: 'Flights',
+      align: 'right',
+      value: (row) => row.flights,
+      format: (row) => kg(row.flights),
+    },
   ];
   protected readonly laneColumns: TableColumn<LaneRow>[] = [
     { key: 'lane', label: 'Lane', mono: true, sortable: true },
@@ -312,6 +382,8 @@ export class OverviewPage {
     return '';
   }
   protected readonly laneKey = (row: LaneRow) => row.id;
+  protected readonly routeKey = (row: TopRouteRow) => `${row.origin_icao}-${row.dest_icao}`;
+  protected readonly callsignKey = (row: CallsignRow) => row.prefix;
   protected readonly issueKey = (row: QualityIssue) => `${row.issue_code}:${row.severity}`;
   protected readonly formatDay = formatOverviewDay;
   protected readonly countText = formatCount;

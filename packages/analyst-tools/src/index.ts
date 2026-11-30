@@ -20,6 +20,7 @@ export {
   getScopeMetadata,
   listFlights,
   listRecentAlerts,
+  listTopCallsigns,
   listTopRoutes,
 } from './queries';
 export type { Db } from './queries';

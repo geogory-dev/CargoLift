@@ -137,17 +137,30 @@ export function uniquePeriods(groups: RollupRow[][]): string[] {
   return [...periods].sort();
 }
 
-function sumPeriod(rows: RollupRow[], period: string): number {
-  return rows.reduce((sum, row) => (row.period_start === period ? sum + row.estimated_payload_kg_sum : sum), 0);
+function sumPeriod(rows: RollupRow[], period: string, field: 'estimated_payload_kg_sum' | 'flight_count'): number {
+  return rows.reduce((sum, row) => (row.period_start === period ? sum + row[field] : sum), 0);
 }
 
-export function summarizeLift(hubs: HubTrend[]): LiftSummary {
+/** Flight counts are the chart when every kilogram in the run is unsourced. */
+export function showFlightCounts(hubs: HubTrend[]): boolean {
+  let flights = 0;
+  let kilograms = 0;
+  for (const hub of hubs) {
+    for (const row of hub.rows) {
+      flights += row.flight_count;
+      kilograms += row.estimated_payload_kg_sum;
+    }
+  }
+  return flights > 0 && kilograms === 0;
+}
+
+export function summarizeLift(hubs: HubTrend[], field: 'estimated_payload_kg_sum' | 'flight_count' = 'estimated_payload_kg_sum'): LiftSummary {
   const periods = uniquePeriods(hubs.map((hub) => hub.rows));
   if (!periods.length) return { latestKg: null, previousKg: null, delta: null, week: null };
   const week = periods[periods.length - 1];
   const previous = periods.length > 1 ? periods[periods.length - 2] : null;
-  const latestKg = hubs.reduce((sum, hub) => sum + sumPeriod(hub.rows, week), 0);
-  const previousKg = previous === null ? null : hubs.reduce((sum, hub) => sum + sumPeriod(hub.rows, previous), 0);
+  const latestKg = hubs.reduce((sum, hub) => sum + sumPeriod(hub.rows, week, field), 0);
+  const previousKg = previous === null ? null : hubs.reduce((sum, hub) => sum + sumPeriod(hub.rows, previous, field), 0);
   let delta: number | null = null;
   if (previousKg !== null && previousKg !== 0) {
     delta = ((latestKg - previousKg) / previousKg) * 100;

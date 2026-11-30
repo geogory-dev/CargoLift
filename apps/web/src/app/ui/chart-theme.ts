@@ -115,14 +115,23 @@ export function liftChart(config: {
   xAxisName?: string;
   yAxisName?: string;
   legend?: boolean;
+  measure?: 'kg' | 'count';
 }): EChartsOption {
-  const { categories, series, type = 'bar', xAxisName = '', yAxisName, legend = true } = config;
+  const { categories, series, type = 'bar', xAxisName = '', yAxisName, legend = true, measure = 'kg' } = config;
+  const tooltipFormatter = measure === 'count' ? (value: unknown) => (typeof value === 'number' ? kg(value) : '—') : kgTooltipValue;
   return {
-    ...chartBase({ legend }),
+    ...chartBase({ legend, tooltipFormatter }),
     grid: { left: 8, right: 16, top: legend ? 48 : 32, bottom: xAxisName ? 32 : 8, containLabel: true },
     xAxis: categoryAxis(categories, xAxisName),
-    yAxis: kgValueAxis(yAxisName),
+    yAxis: measure === 'count' ? countValueAxis(yAxisName ?? 'Flights') : kgValueAxis(yAxisName),
     series: series.map((s) => liftSeries(s, type)),
+  };
+}
+
+function countValueAxis(name: string): YAXisComponentOption {
+  return {
+    ...kgValueAxis(name),
+    axisLabel: { color: MUTED, fontSize: 12, formatter: (value: number) => kg(value) },
   };
 }
 

@@ -12,6 +12,8 @@ import {
   getQualitySummary,
   getScopeMetadata,
   listFlights,
+  listTopCallsigns,
+  listTopRoutes,
 } from '@cargolift/analyst-tools';
 import { decodeCursor, encodeCursor } from './common/cursor';
 import { DatabaseService } from './database.service';
@@ -154,6 +156,31 @@ export class ReadController {
       periods: count,
       body_category: optionalBody(body),
     });
+  }
+
+  @Get('capacity/top-routes')
+  topRoutes(@Query('limit') limit?: string, @Query('metric') metric?: string) {
+    const count = limit ? Number(limit) : 8;
+    if (!Number.isInteger(count) || count < 1 || count > 20) {
+      throw new BadRequestException('limit must be an integer from 1 to 20.');
+    }
+    if (metric && metric !== 'flight_count' && metric !== 'estimated_lift') {
+      throw new BadRequestException('metric must be flight_count or estimated_lift.');
+    }
+    return listTopRoutes(this.db, {
+      metric: metric === 'estimated_lift' ? 'estimated_lift' : 'flight_count',
+      limit: count,
+      grain: 'week',
+    });
+  }
+
+  @Get('flights/callsigns')
+  callsigns(@Query('limit') limit?: string) {
+    const count = limit ? Number(limit) : 8;
+    if (!Number.isInteger(count) || count < 1 || count > 20) {
+      throw new BadRequestException('limit must be an integer from 1 to 20.');
+    }
+    return listTopCallsigns(this.db, { limit: count });
   }
 
   @Get('flights')

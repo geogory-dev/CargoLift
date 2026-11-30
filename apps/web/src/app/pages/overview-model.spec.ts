@@ -1,4 +1,4 @@
-import { buildLanes, summarizeLift, type HubTrend } from './overview-model';
+import { buildLanes, showFlightCounts, summarizeLift, type HubTrend } from './overview-model';
 
 const row = (period: string, kg: number, flights = 1) => ({
   period_start: period,
@@ -23,6 +23,16 @@ describe('overview lift helpers', () => {
       delta: 100,
       week: '2026-10-26',
     });
+  });
+
+  it('uses flight counts when every kilogram is unsourced', () => {
+    const unsourced = hubs.map((hub) => ({
+      ...hub,
+      rows: hub.rows.map((item) => ({ ...item, estimated_payload_kg_sum: 0 })),
+    }));
+    expect(showFlightCounts(unsourced)).toBe(true);
+    expect(showFlightCounts(hubs)).toBe(false);
+    expect(summarizeLift(unsourced, 'flight_count').latestKg).toBe(3);
   });
 
   it('uses the latest week of each lane', () => {
