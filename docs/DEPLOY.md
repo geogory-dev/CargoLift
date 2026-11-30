@@ -30,6 +30,23 @@ Set `GEMINI_API_KEY` only on the API host. Set `GEMINI_MODEL` to the free-tier m
 
 Langfuse hobby keys are optional. Without them, questions still run and the trace id stays empty.
 
-## Ingest
+## OpenSky ingest
 
-`.github/workflows/ingest.yml` is manual. It records `skipped_terms` unless `OPENSKY_TERMS_CONFIRMED=yes` and `OPENSKY_TERMS_CHECKED_ON` is an ISO date from the last 30 days.
+The dashboard does not download flights. Ingest is a manual pipeline run. The scheduled workflow stays off.
+
+OpenSky retired username/password access for the REST API. Create an API client on the OpenSky account page and put that client's id and secret in the environment. The website login and the Trino password are different credentials and will not work here.
+
+```bash
+# In .env, after re-reading https://opensky-network.org/about/terms-of-use
+# and https://openskynetwork.github.io/opensky-api/rest.html
+OPENSKY_CLIENT_ID=
+OPENSKY_CLIENT_SECRET=
+OPENSKY_TERMS_CONFIRMED=yes
+OPENSKY_TERMS_CHECKED_ON=2026-11-30
+```
+
+`OPENSKY_TERMS_CHECKED_ON` must be an ISO date from the last 30 days. If either terms variable is missing or stale, `python -m cargolift run --source opensky` records `skipped_terms` and does not call the API.
+
+With the terms gate open, the same command loads arrivals and departures for WMKK, WSSS, and VHHH. Each request covers one UTC day, because the airport endpoints reject a longer window and return 404 when a day has no flights. The default lookback is 90 days. Set `LOOKBACK_DAYS` to a smaller number for the first run. The API reads the latest successful run, so a successful OpenSky run replaces the fixture on the dashboard.
+
+For a hosted database, set `DATABASE_URL` on the machine that runs the command. The manual GitHub Action `.github/workflows/ingest.yml` uses the same variables as repository secrets. Do not add a cron schedule to that workflow.

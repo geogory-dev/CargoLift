@@ -66,6 +66,9 @@ class OpenSkyClient:
             if response.status_code == 401 and attempt == 0:
                 self._token = None
                 continue
+            # Airport flight queries return 404 when that day has no flights.
+            if response.status_code == 404:
+                return response
             response.raise_for_status()
             return response
         raise RuntimeError("OpenSky kept returning 429. The run stopped instead of hammering the API.")
@@ -76,6 +79,8 @@ class OpenSkyClient:
             f"{API_ROOT}/flights/{kind}",
             params={"airport": airport, "begin": begin, "end": end},
         )
+        if response.status_code == 404:
+            return []
         payload = response.json()
         if not payload:
             return []
@@ -98,7 +103,11 @@ def fetch_flights(client: OpenSkyClient, airports: tuple[str, ...], lookback_day
     while day < end:
         nxt = min(day + timedelta(days=1), end)
         begin = int(day.timestamp())
-        finish = int(nxt.timestamp())
+        # Airport queries may span at most one UTC date boundary. Ending one
+        # second before the next midnight keeps the window on a single UTC day.
+        finish = int(nxt.timestamp()) - 1
+        if finish <= begin:
+            finish = begin + 1
         for airport in airports:
             for kind in ("arrival", "departure"):
                 for item in client.flights(kind, airport, begin, finish):
