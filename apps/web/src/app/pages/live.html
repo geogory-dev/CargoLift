@@ -1,0 +1,92 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Live flights</h1>
+    <p class="page-description">{{ note() }}</p>
+  </div>
+  <div class="page-actions">
+    <app-badge [tone]="badge().tone" data-testid="live-source">{{ badge().text }}</app-badge>
+    <span class="muted">{{ updated() }}</span>
+  </div>
+</header>
+
+@if (error()) {
+  <app-inline-alert tone="error">{{ error() }}</app-inline-alert>
+}
+@if (snapshot()?.stale) {
+  <app-inline-alert tone="warn"
+    >The last poll failed. This is the previous snapshot.</app-inline-alert
+  >
+}
+
+<form class="toolbar">
+  <label class="field">
+    <span class="field-label">Hub</span>
+    <select [value]="hub()" (change)="setHub($event)" aria-label="Hub">
+      <option value="all">All hubs</option>
+      <option value="KUL">KUL</option>
+      <option value="SIN">SIN</option>
+      <option value="HKG">HKG</option>
+    </select>
+  </label>
+  <label class="check">
+    <input type="checkbox" [checked]="freightersOnly()" (change)="setFreighters($event)" />
+    Freighters only
+  </label>
+</form>
+
+<div class="grid-kpi">
+  <app-kpi-card label="Aircraft in view" [value]="stats().count" />
+  <app-kpi-card label="Freighters in view" [value]="stats().freighters" />
+  <app-kpi-card
+    label="Estimated cargo airborne"
+    [value]="stats().tonnes"
+    unit="t"
+    hint="Sourced payloads only. Not a weighed load."
+  />
+</div>
+
+<div class="live-map-wrap">
+  <div
+    #map
+    class="live-map"
+    data-testid="live-map"
+    role="region"
+    aria-label="Cargo flights near the hubs"
+  ></div>
+  <ul class="live-legend" aria-label="Aircraft colours">
+    <li><span class="swatch swatch-freighter"></span> Freighter</li>
+    <li><span class="swatch swatch-belly"></span> Belly</li>
+    <li><span class="swatch swatch-unknown"></span> Unknown</li>
+  </ul>
+  @if (snapshot() && visible().length === 0) {
+    <p class="live-empty">No aircraft in this view.</p>
+  }
+  @if (selected(); as aircraft) {
+    <aside class="live-panel" data-testid="aircraft-panel" aria-label="Selected aircraft">
+      <div class="live-panel-head">
+        <h2>{{ aircraft.callsign ?? aircraft.icao24 }}</h2>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="selectedId.set(null)">
+          Close
+        </button>
+      </div>
+      <dl>
+        <dt>Callsign</dt>
+        <dd>{{ aircraft.callsign ?? 'Unknown' }}</dd>
+        <dt>Aircraft type</dt>
+        <dd>{{ typeLabel(aircraft) }}</dd>
+        <dt>Freighter / belly</dt>
+        <dd>{{ bodyLabel[aircraft.body_category] }}</dd>
+        <dt>Estimated cargo capacity</dt>
+        <dd>{{ tonnesLabel(aircraft.estimated_payload_kg) }}</dd>
+        <dt>Altitude</dt>
+        <dd>{{ altitudeLabel(aircraft.baro_altitude_m) }}</dd>
+        <dt>Speed</dt>
+        <dd>{{ speedLabel(aircraft.velocity_ms) }}</dd>
+        <dt>Origin country</dt>
+        <dd>{{ aircraft.origin_country || 'Unknown' }}</dd>
+        <dt>Last seen</dt>
+        <dd>{{ lastSeen(aircraft) }}</dd>
+      </dl>
+    </aside>
+  }
+</div>

@@ -1,0 +1,152 @@
+.live-map-wrap {
+  position: relative;
+  height: min(720px, calc(100vh - 320px));
+  min-height: 420px;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.live-map {
+  position: absolute;
+  inset: 0;
+}
+
+.live-legend {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 8px;
+  list-style: none;
+  background: rgb(255 255 255 / 92%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.live-legend li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.swatch-freighter {
+  background: #1f3a5f;
+}
+.swatch-belly {
+  background: #8aa0bd;
+}
+.swatch-unknown {
+  background: #8b939e;
+}
+
+.live-panel {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  width: min(320px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+}
+
+.live-panel-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.live-panel dl {
+  display: grid;
+  gap: 2px 12px;
+  margin: var(--space-4) 0 0;
+}
+
+.live-panel dt {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.live-panel dt:first-child {
+  margin-top: 0;
+}
+
+.live-panel dd {
+  margin: 0;
+}
+
+.plane {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8b939e;
+  cursor: pointer;
+}
+
+.plane svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+}
+
+.plane-freighter {
+  color: #1f3a5f;
+}
+.plane-belly {
+  color: #8aa0bd;
+}
+.plane-unknown {
+  color: #8b939e;
+}
+
+.plane.is-selected {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-focus);
+}
+
+.live-empty {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  margin: 0;
+  padding: 6px 8px;
+  background: rgb(255 255 255 / 92%);
+  border-radius: var(--radius-sm);
+}
+
+@media (max-width: 700px) {
+  .live-panel {
+    top: auto;
+    bottom: 48px;
+    max-height: 46%;
+  }
+
+  .live-legend {
+    bottom: auto;
+    top: 12px;
+  }
+}

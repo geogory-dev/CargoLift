@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "prestart": "node scripts/copy-maplibre-worker.mjs",
     "start": "ng serve",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
@@ -17,10 +19,11 @@
     "@angular/forms": "^21.2.0",
     "@angular/platform-browser": "^21.2.0",
     "@angular/router": "^21.2.0",
-    "rxjs": "~7.8.0",
-    "tslib": "^2.3.0",
     "echarts": "^5.6.0",
-    "ngx-echarts": "^21.0.0"
+    "maplibre-gl": "^6.20.0",
+    "ngx-echarts": "^21.0.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "^21.2.31",

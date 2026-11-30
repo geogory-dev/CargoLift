@@ -4,13 +4,48 @@
       <div class="container app-header-inner">
         <a class="wordmark" routerLink="/overview">CargoLift</a>
         <nav class="tabs app-nav" aria-label="Main">
-          <a class="tab" routerLink="/overview" routerLinkActive="active" ariaCurrentWhenActive="page">Overview</a>
-          <a class="tab" routerLink="/explore" routerLinkActive="active" ariaCurrentWhenActive="page">Explore</a>
-          <a class="tab" routerLink="/flights" routerLinkActive="active" ariaCurrentWhenActive="page">Flights</a>
-          <a class="tab" routerLink="/alerts" routerLinkActive="active" ariaCurrentWhenActive="page">Alerts</a>
-          <a class="tab" routerLink="/analyst" routerLinkActive="active" ariaCurrentWhenActive="page">Analyst</a>
+          <a
+            class="tab"
+            routerLink="/overview"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            >Overview</a
+          >
+          <a
+            class="tab"
+            routerLink="/explore"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            >Explore</a
+          >
+          <a
+            class="tab"
+            routerLink="/flights"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            >Flights</a
+          >
+          <a class="tab" routerLink="/live" routerLinkActive="active" ariaCurrentWhenActive="page"
+            >Live</a
+          >
+          <a class="tab" routerLink="/alerts" routerLinkActive="active" ariaCurrentWhenActive="page"
+            >Alerts</a
+          >
+          <a
+            class="tab"
+            routerLink="/analyst"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            >Analyst</a
+          >
           @if (auth.user()?.role === 'admin') {
-            <a class="tab" routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Admin</a>
+            <a
+              class="tab"
+              routerLink="/admin"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              >Admin</a
+            >
           }
         </nav>
         <div class="app-header-end">
@@ -29,7 +64,9 @@
         <div class="container app-strip-inner">
           <p>Figures are estimates from published aircraft payload data, not weighed cargo.</p>
           <app-source-badge [source]="runSource.source()" [ready]="runSource.ready()" />
-          <button type="button" class="btn btn-ghost btn-sm" (click)="dismissStrip()">Dismiss</button>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="dismissStrip()">
+            Dismiss
+          </button>
         </div>
       </div>
     }
@@ -41,7 +78,8 @@
           @if (api.online() === 'checking') {
             Connecting to the API.
           } @else {
-            The API is waking up. The first request after an idle period can take a while on the free tier. This page will keep checking.
+            The API is waking up. The first request after an idle period can take a while on the
+            free tier. This page will keep checking.
           }
         </div>
       </div>
