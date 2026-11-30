@@ -6,9 +6,9 @@ The kilogram figures are planning values taken from cited aircraft documents. Op
 
 Live site: https://cargolift.vercel.app. The API is https://cargolift.onrender.com.
 
-Screenshots below are from a local run of the synthetic fixture in `fixtures/flights.csv`. The live site shows the latest successful load, which can be an OpenSky run rather than that fixture.
+Screenshots are from the local dashboard on the current OpenSky load. Kilograms were not sourced for that run, so several charts show flight counts or an empty kilogram scale. `fixtures/flights.csv` is still the synthetic dataset used when OpenSky is not loaded.
 
-![CargoLift landing page, with weekly freighter and belly estimates for Kuala Lumpur](docs/images/landing.png)
+![CargoLift landing page](docs/images/landing.png)
 
 ## Dashboard
 
@@ -16,25 +16,27 @@ The dashboard covers the three hubs in scope: Hong Kong (VHHH), Kuala Lumpur (WM
 
 **Overview.** Latest-week departing lift, the week-on-week change, open alerts, and the lanes between the hubs. If every kilogram in that run is unsourced, the chart and the headline use departing flight counts and say so. Two more tables list the busiest complete routes, including airports outside the three hubs, and the first three letters of each callsign. Those prefixes are callsign text, not airline names.
 
-![Overview of estimated departing lift for Hong Kong, Kuala Lumpur, and Singapore](docs/images/overview.png)
+![Overview showing departing flight counts, hub lanes, busiest routes, and callsign prefixes](docs/images/overview.png)
 
 **Explore.** Freighter, belly, and unknown lift for an airport or a route, by week or month, with a CSV export.
 
-![Explore view for Kuala Lumpur, split into freighter and belly](docs/images/explore.png)
+![Explore view for Kuala Lumpur when estimated kilograms were not sourced](docs/images/explore.png)
 
 **Flights.** The individual flights behind a rollup, with type, body category, and the estimated kilograms attached to each one.
 
-![Flights departing Kuala Lumpur, with freighter and belly rows](docs/images/flights.png)
+![Flights from the OpenSky load, with unknown aircraft types](docs/images/flights.png)
 
 **Live flights.** A map of aircraft near the three hubs. While a browser is connected and OpenSky terms are confirmed, the API polls OpenSky and moves positions between polls. Without those credentials it replays a saved track.
 
+![Live map of aircraft near Hong Kong, Kuala Lumpur, and Singapore](docs/images/live.png)
+
 **Alerts.** A signed-in rule compares the latest week or month with the one before. When the previous value is zero, no percentage is produced and no alert is raised.
 
-![Alert for a week-on-week jump on the Kuala Lumpur to Hong Kong lane](docs/images/alerts.png)
+![Alert list for the Kuala Lumpur to Hong Kong lane](docs/images/alerts.png)
 
 **Analyst.** Questions are answered only from the loaded estimates for WMKK, WSSS, and VHHH. The model has no SQL. It calls the same seven tools as the MCP server, then writes a short answer. Numeric claims are checked against that tool output. A session is accepted only when that user still exists in the database.
 
-![Analyst page with suggested questions about freighter and belly capacity](docs/images/analyst.png)
+![Analyst page with suggested questions](docs/images/analyst.png)
 
 ## What is included
 
