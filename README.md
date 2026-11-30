@@ -2,11 +2,11 @@
 
 CargoLift is a free-time project that estimates how much air-cargo capacity leaves Hong Kong, Kuala Lumpur, and Singapore each week. It separates freighter lift from belly-hold lift on passenger aircraft.
 
-The kilogram figures are planning values taken from cited aircraft documents. OpenSky coverage is uneven and thinner than a paid tracking feed. Flights whose type cannot be classified stay visible, and they are left out of the kilogram totals.
+The kilogram figures are planning values taken from cited aircraft documents. OpenSky coverage is uneven and thinner than a paid tracking feed. Flights whose type cannot be classified stay visible, and they are left out of the kilogram totals. When a run has flights but no sourced kilograms, the overview switches to flight counts, the busiest complete routes, and callsign prefixes.
 
-Live demo: not published yet.
+Live site: https://cargolift.vercel.app. The API is https://cargolift.onrender.com.
 
-Screenshots below are from a local run of the synthetic fixture in `fixtures/flights.csv`.
+Screenshots below are from a local run of the synthetic fixture in `fixtures/flights.csv`. The live site shows the latest successful load, which can be an OpenSky run rather than that fixture.
 
 ![CargoLift landing page, with weekly freighter and belly estimates for Kuala Lumpur](docs/images/landing.png)
 
@@ -14,7 +14,7 @@ Screenshots below are from a local run of the synthetic fixture in `fixtures/fli
 
 The dashboard covers the three hubs in scope: Hong Kong (VHHH), Kuala Lumpur (WMKK), and Singapore (WSSS).
 
-**Overview.** Latest-week departing lift, the week-on-week change, open alerts, and the lanes between the hubs.
+**Overview.** Latest-week departing lift, the week-on-week change, open alerts, and the lanes between the hubs. If every kilogram in that run is unsourced, the chart and the headline use departing flight counts and say so. Two more tables list the busiest complete routes, including airports outside the three hubs, and the first three letters of each callsign. Those prefixes are callsign text, not airline names.
 
 ![Overview of estimated departing lift for Hong Kong, Kuala Lumpur, and Singapore](docs/images/overview.png)
 
@@ -26,11 +26,13 @@ The dashboard covers the three hubs in scope: Hong Kong (VHHH), Kuala Lumpur (WM
 
 ![Flights departing Kuala Lumpur, with freighter and belly rows](docs/images/flights.png)
 
+**Live flights.** A map of aircraft near the three hubs. While a browser is connected and OpenSky terms are confirmed, the API polls OpenSky and moves positions between polls. Without those credentials it replays a saved track.
+
 **Alerts.** A signed-in rule compares the latest week or month with the one before. When the previous value is zero, no percentage is produced and no alert is raised.
 
 ![Alert for a week-on-week jump on the Kuala Lumpur to Hong Kong lane](docs/images/alerts.png)
 
-**Analyst.** Questions are answered only from the loaded estimates for WMKK, WSSS, and VHHH. The model has no SQL. It calls the same seven tools as the MCP server, and numeric claims are checked against that tool output.
+**Analyst.** Questions are answered only from the loaded estimates for WMKK, WSSS, and VHHH. The model has no SQL. It calls the same seven tools as the MCP server, then writes a short answer. Numeric claims are checked against that tool output. A session is accepted only when that user still exists in the database.
 
 ![Analyst page with suggested questions about freighter and belly capacity](docs/images/analyst.png)
 
@@ -40,13 +42,15 @@ The dashboard covers the three hubs in scope: Hong Kong (VHHH), Kuala Lumpur (WM
 - Classification from a versioned rules file. A payload is attached only where a public source is cited. See [docs/METHODS.md](docs/METHODS.md).
 - Postgres rollups by week and month, for routes and for departing airports.
 - A NestJS API over those rollups, with paged flight drill-down, alert rules, and the analyst.
-- An Angular dashboard: overview, explore, flights, alerts, analyst, and admin.
+- An Angular dashboard: overview, explore, flights, live map, alerts, analyst, and admin.
 - The same seven analyst tools behind an MCP stdio server.
 - An evaluation script that prints a real pass or fail once a Gemini key is set, and exits without a score when the key is missing.
 
 ## Stack
 
-Angular 21 (standalone components and signals), NestJS 11, PostgreSQL 16, Python 3.12 with Polars, the Vercel AI SDK with Gemini, and Langfuse when keys are present. Angular 22's CLI wants a newer Node than 24.14, so this repo stays on Angular 21.
+Angular 21 (standalone components and signals), NestJS 11, PostgreSQL, Python 3.12 with Polars, MapLibre for the live map, the Vercel AI SDK with Gemini, and Langfuse when keys are present. The database can be local Postgres or Neon. Migrations and the pipeline use `DATABASE_URL_UNPOOLED` when it is set, and the API keeps the pooled `DATABASE_URL`. Angular 22's CLI wants a newer Node than 24.14, so this repo stays on Angular 21.
+
+The public site is on Vercel and the API is on Render. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 Original code is MIT. OpenSky and OurAirports data stay under their publishers' terms. See [DATA_LICENSE.md](DATA_LICENSE.md). This repository does not redistribute OpenSky extracts. `fixtures/flights.csv` is synthetic.
 
@@ -103,7 +107,7 @@ Nothing in git is a real secret. `.env.example` lists the local demo passwords. 
 
 ## Contact
 
-Not published yet.
+The live site and this repository are the public entry points. There is no separate contact address.
 
 ## Repository
 

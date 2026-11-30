@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build -w web",
+  "buildCommand": "npm run write-web-config && npm run build -w web",
   "outputDirectory": "apps/web/dist/web/browser",
   "framework": null
 }

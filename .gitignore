@@ -24,3 +24,6 @@ apps/api/dist/
 apps/mcp/dist/
 packages/analyst-tools/dist/
 .neon
+
+.vercel
+.env*
