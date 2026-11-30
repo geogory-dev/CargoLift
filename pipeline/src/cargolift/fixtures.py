@@ -52,8 +52,19 @@ def _add(rows: list[dict], minute: int, **fields) -> int:
     return minute + 1
 
 
+def _lane(rows: list[dict], minute: int, week: date, count: int, prefix: str, **fields) -> int:
+    for _ in range(count):
+        minute = _add(rows, minute, week=week, callsign=f"{prefix}{minute:03d}", **fields)
+    return minute
+
+
 def build_fixture_flights() -> list[dict]:
-    """Synthetic flights. These are not an OpenSky extract and must not be treated as one."""
+    """Synthetic flights. These are not an OpenSky extract and must not be treated as one.
+
+    Each hub has freighter and belly departures. Volumes are invented so KUL, SIN,
+    and HKG are in the same range. The last week adds extra KUL-HKG freighters so
+    the fixture alert has a jump to find.
+    """
     rows: list[dict] = []
     minute = 1
     for week in WEEKS:
@@ -128,6 +139,36 @@ def build_fixture_flights() -> list[dict]:
             operator="Cargolux",
             dep_icao="WSSS",
             arr_icao="VHHH",
+        )
+        minute = _lane(
+            rows, minute, week, 4, "SIA",
+            icao_type="B77W", model="777-300ER", operator="Singapore Airlines",
+            dep_icao="WSSS", arr_icao="WMKK",
+        )
+        minute = _lane(
+            rows, minute, week, 2, "FDX",
+            icao_type="B77L", model="777F", operator="FedEx Express",
+            dep_icao="WSSS", arr_icao="WMKK",
+        )
+        minute = _lane(
+            rows, minute, week, 3, "CPA",
+            icao_type="B77W", model="777-300ER", operator="Cathay Pacific",
+            dep_icao="VHHH", arr_icao="WMKK",
+        )
+        minute = _lane(
+            rows, minute, week, 2, "AHK",
+            icao_type="A332", model="A330-200F", operator="Air Hong Kong",
+            dep_icao="VHHH", arr_icao="WMKK",
+        )
+        minute = _lane(
+            rows, minute, week, 3, "CPA",
+            icao_type="B77W", model="777-300ER", operator="Cathay Pacific",
+            dep_icao="VHHH", arr_icao="WSSS",
+        )
+        minute = _lane(
+            rows, minute, week, 2, "AHK",
+            icao_type="A332", model="A330-200F", operator="Air Hong Kong",
+            dep_icao="VHHH", arr_icao="WSSS",
         )
 
     rows.append(dict(rows[0]))

@@ -14,6 +14,21 @@ def test_checked_in_csv_matches_the_generator():
     assert stored[-1]["callsign"] == "UPS777"
 
 
+def test_each_hub_has_freighter_and_belly_departures():
+    flights = [
+        row
+        for row in build_fixture_flights()
+        if row["dep_icao"] in {"WMKK", "WSSS", "VHHH"} and row["callsign"] not in {"BADTIME", "MAS999", "MAS998"}
+    ]
+    counts = {code: 0 for code in ("WMKK", "WSSS", "VHHH")}
+    for row in flights:
+        counts[row["dep_icao"]] += 1
+    assert max(counts.values()) / min(counts.values()) < 1.6
+    hong_kong = [row for row in flights if row["dep_icao"] == "VHHH"]
+    assert any(row["model"] == "777-300ER" for row in hong_kong)
+    assert any(row["model"] in {"777F", "A330-200F"} for row in hong_kong)
+
+
 def test_spike_week_route_is_larger_than_the_week_before():
     rows = []
     for flight in build_fixture_flights():
