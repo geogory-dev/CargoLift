@@ -6,8 +6,8 @@ Free-tier limits change. Re-check each host at signup.
 
 ## Neon
 
-1. Create a project and copy the pooled connection string into `DATABASE_URL`.
-2. From a machine with the URL set, run `python -m cargolift migrate`.
+1. Create a project and copy the pooled connection string into `DATABASE_URL`. Copy the direct string into `DATABASE_URL_UNPOOLED`. `neon deploy` writes both.
+2. From a machine with those URLs set, run `python -m cargolift migrate`. The pipeline uses the direct URL for migrations and loads. The API keeps the pooled URL.
 3. Keep the scope to the Asia hubs. If storage gets tight, delete old `flights_raw` rows before touching `capacity_rollups`.
 
 ## Render

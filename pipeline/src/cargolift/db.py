@@ -6,7 +6,10 @@ from cargolift.config import Settings
 
 
 def connect(settings: Settings) -> psycopg.Connection:
-    return psycopg.connect(settings.database_url, autocommit=False)
+    # Migrations and the batch load need a direct session. The pooled URL is
+    # PgBouncer in transaction mode, which drops prepared statements and SET.
+    url = settings.direct_database_url or settings.database_url
+    return psycopg.connect(url, autocommit=False)
 
 
 def executemany(conn: psycopg.Connection, query: str, params) -> None:

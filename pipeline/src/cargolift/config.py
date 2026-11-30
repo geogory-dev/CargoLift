@@ -53,6 +53,7 @@ class Settings:
     in_scope: tuple[str, ...]
     lookback_days: int
     min_request_interval_seconds: float
+    direct_database_url: str = ""
 
 
 def load_settings() -> Settings:
@@ -60,6 +61,7 @@ def load_settings() -> Settings:
     database_url = os.environ.get("DATABASE_URL", "").strip()
     if not database_url:
         raise SystemExit("DATABASE_URL is not set")
+    direct_database_url = os.environ.get("DATABASE_URL_UNPOOLED", "").strip()
     in_scope = tuple(
         code.strip().upper()
         for code in os.environ.get("IN_SCOPE_AIRPORTS", "WMKK,WSSS,VHHH").split(",")
@@ -72,6 +74,7 @@ def load_settings() -> Settings:
         in_scope=in_scope,
         lookback_days=lookback_days,
         min_request_interval_seconds=interval,
+        direct_database_url=direct_database_url,
     )
 
 
