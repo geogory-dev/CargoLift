@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: cargolift
+      POSTGRES_PASSWORD: cargolift
+      POSTGRES_DB: cargolift
+    command: ["postgres", "-c", "timezone=UTC"]
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cargolift -d cargolift"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    image: ghcr.io/amacneil/dbmate:2
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./db:/db
+    environment:
+      DATABASE_URL: postgres://cargolift:cargolift@postgres:5432/cargolift?sslmode=disable
+    command: ["up"]
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://cargolift:cargolift@postgres:5432/cargolift
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:4200
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cargolift.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin}
+      VIEWER_EMAIL: ${VIEWER_EMAIL:-viewer@cargolift.local}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:-change-me-viewer}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-please}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
+    ports:
+      - "3000:3000"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    depends_on:
+      - api
+    ports:
+      - "4200:4200"
+
+  pipeline:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    profiles: ["tools"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://cargolift:cargolift@postgres:5432/cargolift
+      OPENSKY_CLIENT_ID: ${OPENSKY_CLIENT_ID:-}
+      OPENSKY_CLIENT_SECRET: ${OPENSKY_CLIENT_SECRET:-}
+      OPENSKY_TERMS_CONFIRMED: ${OPENSKY_TERMS_CONFIRMED:-}
+      OPENSKY_TERMS_CHECKED_ON: ${OPENSKY_TERMS_CHECKED_ON:-}
+      OPENSKY_AIRCRAFT_DB_URL: ${OPENSKY_AIRCRAFT_DB_URL:-}
+
+volumes:
+  pgdata:

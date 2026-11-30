@@ -1,0 +1,61 @@
+# Versioned classification rules. The pipeline refuses to classify from an
+# undocumented heuristic in code: it reads this file.
+#
+# Order, first match wins, and only for a type that exists in aircraft_types.csv:
+# 1. Model string matches freighter_model_regex -> freighter
+# 2. Model string matches passenger_model_regex -> belly
+# 3. Callsign prefix is a cargo operator AND the type is freighter_capable -> freighter
+# 4. Otherwise the aircraft_types.body_category value (often unknown)
+#
+# A callsign prefix is never enough on its own. Payload is applied only after
+# the category is freighter or belly, and only from payload_assumptions.csv.
+
+freighter_model_regex: '(?i)(freighter|\bP2F\b|\bBCF\b|\bBDSF\b|\bERSF\b|[0-9]F\b)'
+passenger_model_regex: '(?i)(777-300ER\b|777-200LR\b|A330-300\b|A330-200(?!F)|737-800\b|A350-900\b|787-9\b)'
+
+freighter_capable_types:
+  - B77L
+  - B77W
+  - A332
+  - A333
+  - B744
+  - B748
+  - B763
+  - B738
+  - B752
+  - MD11
+
+# Cargo-only airline ICAO designators. Sources are public airline-code lists
+# (ICAO Doc 8585 designators as republished). Passenger airlines that also fly
+# freighters (SIA, CPA, MAS) are deliberately absent.
+cargo_operators:
+  - prefix: FDX
+    name: FedEx Express
+  - prefix: UPS
+    name: United Parcel Service
+  - prefix: CLX
+    name: Cargolux
+  - prefix: GTI
+    name: Atlas Air
+  - prefix: CKK
+    name: China Cargo Airlines
+  - prefix: CAO
+    name: Air China Cargo
+  - prefix: AHK
+    name: Air Hong Kong
+  - prefix: BOX
+    name: AeroLogic
+  - prefix: TAY
+    name: ASL Airlines Belgium
+  - prefix: BCS
+    name: European Air Transport
+  - prefix: DHK
+    name: DHL Air
+  - prefix: CKS
+    name: Kalitta Air
+  - prefix: ABD
+    name: Air Atlanta Icelandic
+  - prefix: MPH
+    name: Martinair
+  - prefix: SOO
+    name: Southern Air

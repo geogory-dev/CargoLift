@@ -1,0 +1,59 @@
+<div class="app">
+  @if (!isLanding()) {
+    <header class="app-header">
+      <div class="container app-header-inner">
+        <a class="wordmark" routerLink="/overview">CargoLift</a>
+        <nav class="tabs app-nav" aria-label="Main">
+          <a class="tab" routerLink="/overview" routerLinkActive="active" ariaCurrentWhenActive="page">Overview</a>
+          <a class="tab" routerLink="/explore" routerLinkActive="active" ariaCurrentWhenActive="page">Explore</a>
+          <a class="tab" routerLink="/flights" routerLinkActive="active" ariaCurrentWhenActive="page">Flights</a>
+          <a class="tab" routerLink="/alerts" routerLinkActive="active" ariaCurrentWhenActive="page">Alerts</a>
+          <a class="tab" routerLink="/analyst" routerLinkActive="active" ariaCurrentWhenActive="page">Analyst</a>
+          @if (auth.user()?.role === 'admin') {
+            <a class="tab" routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Admin</a>
+          }
+        </nav>
+        <div class="app-header-end">
+          <app-status-dot [status]="api.online()" />
+          <app-estimates-popover />
+          @if (auth.user(); as user) {
+            <app-user-menu [email]="user.email" [role]="user.role" (signOut)="logout()" />
+          } @else {
+            <a class="btn btn-secondary btn-sm" routerLink="/login">Sign in</a>
+          }
+        </div>
+      </div>
+    </header>
+    @if (!stripDismissed()) {
+      <div class="app-strip" role="note">
+        <div class="container app-strip-inner">
+          <p>Figures are estimates built from OpenSky flight tracking and published aircraft payload data, not weighed cargo.</p>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="dismissStrip()">Dismiss</button>
+        </div>
+      </div>
+    }
+  }
+  @if (api.online() !== 'up') {
+    <div class="container app-notice">
+      <div class="alert alert-warn" role="status">
+        <div class="alert-body">
+          @if (api.online() === 'checking') {
+            Connecting to the API.
+          } @else {
+            The API is waking up. The first request after an idle period can take a while on the free tier. This page will keep checking.
+          }
+        </div>
+      </div>
+    </div>
+  }
+  <main class="container app-main">
+    <router-outlet />
+  </main>
+  @if (!isLanding()) {
+    <footer class="app-footer">
+      <div class="container app-footer-inner">
+        <app-disclaimer variant="note" />
+      </div>
+    </footer>
+  }
+</div>

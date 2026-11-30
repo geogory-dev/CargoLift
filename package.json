@@ -1,0 +1,32 @@
+{
+  "name": "cargolift",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CargoLift estimates deployed air cargo capacity from public flight data.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build:tools": "npm run build -w @cargolift/analyst-tools",
+    "build": "npm run build:tools && npm run build -w api && npm run build -w @cargolift/mcp && npm run build -w web",
+    "start:api": "npm run build:tools && npm run start:dev -w api",
+    "start:web": "npm run start -w web -- --host 127.0.0.1 --port 4200",
+    "test": "npm run test -w api && npm run test -w web",
+    "test:api": "npm run test -w api",
+    "test:web": "npm run test -w web",
+    "seed:fixtures": "docker compose --profile tools run --rm pipeline run --source fixture",
+    "eval": "npm run build:tools && tsx evals/run.ts",
+    "mcp": "npm run build -w @cargolift/mcp && node apps/mcp/dist/index.js",
+    "write-web-config": "node scripts/write-web-config.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "tsx": "^4.20.6",
+    "yaml": "^2.8.1",
+    "dotenv": "^17.2.1"
+  }
+}

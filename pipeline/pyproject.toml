@@ -1,0 +1,32 @@
+[project]
+name = "cargolift"
+version = "0.1.0"
+description = "CargoLift ingest, classification, and rollup pipeline"
+requires-python = ">=3.12"
+dependencies = [
+  "httpx>=0.28",
+  "polars>=1.30",
+  "psycopg[binary]>=3.2",
+  "python-dotenv>=1.1",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "ruff>=0.11"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

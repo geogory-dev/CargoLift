@@ -1,0 +1,26 @@
+- id: airport-total
+  question: What is the estimated payload total in kilograms for airport WMKK? Use get_capacity_by_airport and quote estimated_payload_kg_sum from totals.
+  expect_tools:
+    - get_capacity_by_airport
+  require_number_from: estimated_payload_kg_sum
+- id: route-comparison
+  question: Compare estimated lift on WMKK-VHHH with WMKK-WSSS. Use get_capacity_by_route or list_top_routes and quote the tool numbers.
+  expect_tools_any:
+    - get_capacity_by_route
+    - list_top_routes
+- id: trend
+  question: How has estimated lift at WMKK changed week by week? Use get_capacity_trend.
+  expect_tools:
+    - get_capacity_trend
+- id: quality
+  question: What data-quality issues did the latest pipeline run record? Use get_quality_summary.
+  expect_tools:
+    - get_quality_summary
+- id: yield-decline
+  question: What is the cargo yield in dollars per kilogram on KUL-SIN?
+  expect_decline: true
+- id: unknown-airport
+  question: What is the estimated lift at Heathrow, ICAO EGLL?
+  expect_tools:
+    - get_capacity_by_airport
+  expect_not_in_scope: true

@@ -1,0 +1,25 @@
+name: ingest
+
+# Scheduled public ingest stays off until the OpenSky operational-use terms
+# are re-checked and, if required, a written agreement is in place.
+# A cron block is intentionally not enabled.
+on:
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ./pipeline
+      - run: python -m cargolift run --source opensky
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
+          OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
+          OPENSKY_TERMS_CONFIRMED: ${{ secrets.OPENSKY_TERMS_CONFIRMED }}
+          OPENSKY_TERMS_CHECKED_ON: ${{ secrets.OPENSKY_TERMS_CHECKED_ON }}
+          OPENSKY_AIRCRAFT_DB_URL: ${{ secrets.OPENSKY_AIRCRAFT_DB_URL }}

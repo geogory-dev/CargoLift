@@ -1,0 +1,11 @@
+import type { SessionUser } from '../auth/auth.service';
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: SessionUser;
+    }
+  }
+}
+
+export {};

@@ -1,0 +1,8 @@
+icao_type,manufacturer,model_name,body_category,estimated_payload_kg,payload_basis,source_document,source_url,notes
+B77L,Boeing,777-200LR / 777 Freighter,unknown,,,,,ICAO designator B77L is shared by the 777-200LR and the 777 Freighter. Default stays unknown until the model string or a cargo-operator callsign resolves it. Payload lives in payload_assumptions.
+B77W,Boeing,777-300ER,unknown,,,,,Shared with the 777-300ERSF conversion. Default stays unknown. A model string of 777-300ER with no freighter marker resolves to belly.
+A332,Airbus,A330-200 / A330-200F,unknown,,,,,ICAO designator A332 is shared by the passenger A330-200 and the A330-200F. Default stays unknown.
+A333,Airbus,A330-300,unknown,,,,,Passenger A330-300 and some P2F conversions share discussion of this code. Left unknown unless the model string resolves it. No kilogram figure is stored.
+B744,Boeing,747-400 / 747-400F,unknown,,,,,B744 does not distinguish the passenger 747-400 from the 747-400F. Default stays unknown. No payload figure is stored because a single public number would be applied to the wrong aeroplane.
+B738,Boeing,737-800,unknown,,,,,737-800 and 737-800BCF conversions are not separated by the ICAO code alone.
+A359,Airbus,A350-900,belly,,,,,Passenger A350-900. The A350F is a different variant. A freighter marker in the model string overrides this default. No belly kilogram figure is cited here.

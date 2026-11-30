@@ -1,0 +1,8 @@
+{
+  "name": "KUL-HKG estimated lift jump",
+  "scope_type": "route",
+  "scope_key": "WMKK-VHHH",
+  "threshold_pct": 25,
+  "direction": "up",
+  "comparison_period": "week"
+}

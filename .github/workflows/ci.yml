@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cargolift
+          POSTGRES_PASSWORD: cargolift
+          POSTGRES_DB: cargolift
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U cargolift -d cargolift"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://cargolift:cargolift@localhost:5432/cargolift
+      JWT_SECRET: ci-only-secret-value
+      ADMIN_EMAIL: admin@cargolift.local
+      ADMIN_PASSWORD: change-me-admin
+      VIEWER_EMAIL: viewer@cargolift.local
+      VIEWER_PASSWORD: change-me-viewer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm install
+      - run: npm run build -w @cargolift/analyst-tools
+      - run: npm run lint:check -w api
+      - run: npm test -w api
+      - run: npm test -w web
+      - run: npm run build -w web
+      - run: npm run build -w api
+      - run: npm run build -w @cargolift/mcp
+      - run: python -m pip install ./pipeline[dev]
+      - run: python -m ruff check pipeline
+      - run: python -m pytest pipeline/tests -q
+      - run: python -m cargolift migrate
+      - run: python -m cargolift run --source fixture
