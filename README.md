@@ -4,6 +4,8 @@ CargoLift is a free-time project that estimates how much air-cargo capacity leav
 
 The kilogram figures are planning values taken from cited aircraft documents. OpenSky coverage is uneven and thinner than a paid tracking feed. Flights whose type cannot be classified stay visible, and they are left out of the kilogram totals.
 
+Live demo: not published yet.
+
 Screenshots below are from a local run of the synthetic fixture in `fixtures/flights.csv`.
 
 ![CargoLift landing page, with weekly freighter and belly estimates for Kuala Lumpur](docs/images/landing.png)
@@ -46,7 +48,7 @@ The dashboard covers the three hubs in scope: Hong Kong (VHHH), Kuala Lumpur (WM
 
 Angular 21 (standalone components and signals), NestJS 11, PostgreSQL 16, Python 3.12 with Polars, the Vercel AI SDK with Gemini, and Langfuse when keys are present. Angular 22's CLI wants a newer Node than 24.14, so this repo stays on Angular 21.
 
-Original code is MIT. OpenSky and OurAirports data stay under their publishers' terms. This repository does not redistribute OpenSky extracts. `fixtures/flights.csv` is synthetic.
+Original code is MIT. OpenSky and OurAirports data stay under their publishers' terms. See [DATA_LICENSE.md](DATA_LICENSE.md). This repository does not redistribute OpenSky extracts. `fixtures/flights.csv` is synthetic.
 
 ## Run it locally
 
@@ -98,6 +100,10 @@ npx playwright test
 ## Accounts and secrets
 
 Nothing in git is a real secret. `.env.example` lists the local demo passwords. Change them before any shared deploy. Production refuses to boot without a `JWT_SECRET` of at least 16 characters.
+
+## Contact
+
+Not published yet.
 
 ## Repository
 
