@@ -24,10 +24,17 @@ export class OpenSkyStates {
   ): Promise<FetchStatesResult> {
     try {
       const first = await this.authorized(bbox, signal, false);
-      if (first === 'unauthorized') {
-        return this.authorized(bbox, signal, true);
+      if (first !== 'unauthorized') return first;
+      const second = await this.authorized(bbox, signal, true);
+      if (second === 'unauthorized') {
+        return {
+          ok: false,
+          kind: 'error',
+          retryAfterSec: null,
+          message: 'OpenSky rejected the access token',
+        };
       }
-      return first;
+      return second;
     } catch (error) {
       return {
         ok: false,
