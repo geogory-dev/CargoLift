@@ -23,7 +23,7 @@ const BODY_KEYS = ['freighter', 'belly', 'unknown'] as const;
     <header class="page-header">
       <div>
         <h1 class="page-title">Explore estimated lift</h1>
-        <p class="page-description">Estimated lift by airport or route. Kilograms exclude unsourced payloads. OpenSky coverage is uneven and thinner than paid tracking feeds.</p>
+        <p class="page-description">Estimated lift by airport or route. Kilograms exclude unsourced payloads.</p>
       </div>
     </header>
     <form class="toolbar" (submit)="$event.preventDefault(); apply()">

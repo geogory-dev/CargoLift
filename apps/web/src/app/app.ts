@@ -4,7 +4,9 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { Api } from './core/api';
 import { Auth } from './core/auth';
+import { RunSource } from './core/run-source';
 import { Disclaimer } from './ui/disclaimer';
+import { SourceBadge } from './ui/source-badge';
 import { EstimatesPopover } from './ui/estimates-popover';
 import { StatusDot } from './ui/status-dot';
 import { UserMenu } from './ui/user-menu';
@@ -13,7 +15,7 @@ const STRIP_KEY = 'cargolift.estimatesStrip.dismissed';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Disclaimer, EstimatesPopover, StatusDot, UserMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Disclaimer, EstimatesPopover, SourceBadge, StatusDot, UserMenu],
   templateUrl: './app.html',
 })
 export class App {
@@ -33,6 +35,7 @@ export class App {
   constructor(
     readonly api: Api,
     readonly auth: Auth,
+    readonly runSource: RunSource,
   ) {}
 
   dismissStrip() {

@@ -16,7 +16,7 @@ const STALE_MS = 8 * 24 * 60 * 60 * 1000;
 const RECENT_ALERTS = 5;
 
 const FALLBACK_CAVEAT =
-  'Figures are estimates from sourced aircraft payload assumptions, not weighed cargo. OpenSky coverage is uneven and thinner than paid tracking feeds. Kilogram totals exclude flights with no sourced payload.';
+  'Figures are estimates from sourced aircraft payload assumptions, not weighed cargo. Kilogram totals exclude flights with no sourced payload.';
 
 /** HKG, KUL, SIN. Colours are the chart theme, one per airport. */
 const HUBS = [

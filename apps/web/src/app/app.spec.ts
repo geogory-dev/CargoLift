@@ -12,7 +12,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('OpenSky');
     expect(text.toLowerCase()).toContain('estimate');
+    expect(text).not.toContain('built from OpenSky');
   });
 });

@@ -15,7 +15,11 @@ export const ESTIMATES_NOTE = 'Estimates based on sourced payload assumptions, n
     } @else {
       <div class="disclaimer">
         <p>Figures are estimates from sourced aircraft payload assumptions, not weighed cargo.</p>
-        <p>OpenSky coverage is uneven and thinner than paid tracking feeds.</p>
+        @if (source() === 'opensky') {
+          <p>OpenSky coverage is uneven and thinner than paid tracking feeds.</p>
+        } @else if (source() === 'fixture') {
+          <p>The latest successful run is the synthetic fixture, not OpenSky flight tracking.</p>
+        }
         <p>Unknown types stay visible and are not folded into freighter or belly.</p>
       </div>
     }
@@ -23,5 +27,6 @@ export const ESTIMATES_NOTE = 'Estimates based on sourced payload assumptions, n
 })
 export class Disclaimer {
   readonly variant = input<'full' | 'note'>('full');
+  readonly source = input<string | null>(null);
   protected readonly note = ESTIMATES_NOTE;
 }

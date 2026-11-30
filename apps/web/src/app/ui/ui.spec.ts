@@ -14,12 +14,14 @@ import { TabItem, Tabs } from './tabs';
 import { UserMenu } from './user-menu';
 
 describe('Disclaimer', () => {
-  it('stays explicit about estimates and OpenSky coverage', () => {
+  it('names the source it is given and does not invent OpenSky', () => {
     const fixture = TestBed.createComponent(Disclaimer);
+    fixture.componentRef.setInput('source', 'fixture');
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent as string;
     expect(text.toLowerCase()).toContain('estimate');
-    expect(text).toContain('OpenSky');
+    expect(text).toContain('synthetic fixture');
+    expect(text).not.toContain('coverage is uneven');
   });
 
   it('renders the one-line footer note', () => {
@@ -137,6 +139,8 @@ describe('Menus', () => {
 
   it('estimates popover keeps the full disclosure', () => {
     const fixture = TestBed.createComponent(EstimatesPopover);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('source', 'opensky');
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('OpenSky');
   });

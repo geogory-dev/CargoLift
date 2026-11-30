@@ -4,6 +4,8 @@ import type { EChartsOption } from 'echarts';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
+import { RunSource } from '../core/run-source';
+import { SourceBadge } from '../ui/source-badge';
 import { kgCompact, RollupRow } from '../split';
 import { liftChart } from '../ui/chart-theme';
 
@@ -22,7 +24,7 @@ interface TrendResponse {
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, NgxEchartsDirective],
+  imports: [RouterLink, NgxEchartsDirective, SourceBadge],
   template: `
     <div class="landing">
       <header class="landing-header">
@@ -43,7 +45,7 @@ interface TrendResponse {
 
       <section class="landing-hero">
         <h1>See how much cargo capacity leaves Hong Kong, Kuala Lumpur and Singapore each week.</h1>
-        <p class="landing-lead">Weekly estimates of freighter and belly cargo capacity at Hong Kong, Kuala Lumpur and Singapore, built from public flight tracking and published aircraft payload data.</p>
+        <p class="landing-lead">Weekly estimates of freighter and belly cargo capacity at Hong Kong, Kuala Lumpur and Singapore, from cited aircraft payload data.</p>
         <div class="cluster">
           <a class="btn btn-primary" routerLink="/overview">View dashboard</a>
           <a class="btn btn-secondary" routerLink="/login">Sign in</a>
@@ -147,8 +149,13 @@ interface TrendResponse {
       <section class="landing-section" id="methodology" aria-labelledby="method-heading">
         <h2 class="section-title" id="method-heading">Methodology</h2>
         <div class="disclaimer">
-          <p>Figures are estimates from sourced aircraft payload assumptions, not weighed cargo. They are built from OpenSky flight tracking and published aircraft payload data.</p>
-          <p>OpenSky coverage is uneven and thinner than paid tracking feeds.</p>
+          <p>Figures are estimates from sourced aircraft payload assumptions, not weighed cargo.</p>
+          <p><app-source-badge [source]="runSource.source()" [ready]="runSource.ready()" /></p>
+          @if (runSource.source() === 'opensky') {
+            <p>OpenSky coverage is uneven and thinner than paid tracking feeds.</p>
+          } @else if (runSource.source() === 'fixture') {
+            <p>The sample above is the synthetic fixture, not OpenSky flight tracking.</p>
+          }
           <p>Unknown types stay visible and are not folded into freighter or belly. Kilogram totals exclude flights with no sourced payload.</p>
           <p>An airport total is departing lift at the origin. It is not an arrival total, a weighed shipment or a yield.</p>
         </div>
@@ -239,6 +246,7 @@ interface TrendResponse {
 export class LandingPage implements AfterViewInit {
   private readonly api = inject(Api);
   readonly auth = inject(Auth);
+  readonly runSource = inject(RunSource);
   private readonly router = inject(Router);
 
   readonly loading = signal(true);

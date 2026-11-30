@@ -37,7 +37,7 @@ import { Disclaimer } from './disclaimer';
     >
       <div class="stack-sm">
         <h2 class="section-title" id="estimates-popover-title">About these estimates</h2>
-        <app-disclaimer />
+        <app-disclaimer [source]="source()" />
       </div>
     </div>
   `,
@@ -47,6 +47,7 @@ import { Disclaimer } from './disclaimer';
 })
 export class EstimatesPopover {
   readonly label = input('About these estimates');
+  readonly source = input<string | null>(null);
 
   protected readonly open = signal(false);
   private readonly host = inject(ElementRef<HTMLElement>);

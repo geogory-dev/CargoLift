@@ -15,7 +15,7 @@
         </nav>
         <div class="app-header-end">
           <app-status-dot [status]="api.online()" />
-          <app-estimates-popover />
+          <app-estimates-popover [source]="runSource.source()" />
           @if (auth.user(); as user) {
             <app-user-menu [email]="user.email" [role]="user.role" (signOut)="logout()" />
           } @else {
@@ -27,7 +27,8 @@
     @if (!stripDismissed()) {
       <div class="app-strip" role="note">
         <div class="container app-strip-inner">
-          <p>Figures are estimates built from OpenSky flight tracking and published aircraft payload data, not weighed cargo.</p>
+          <p>Figures are estimates from published aircraft payload data, not weighed cargo.</p>
+          <app-source-badge [source]="runSource.source()" [ready]="runSource.ready()" />
           <button type="button" class="btn btn-ghost btn-sm" (click)="dismissStrip()">Dismiss</button>
         </div>
       </div>

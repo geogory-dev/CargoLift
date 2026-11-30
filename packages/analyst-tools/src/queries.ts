@@ -19,7 +19,17 @@ export interface Db {
 }
 
 export const ESTIMATE_DISCLAIMER =
-  'Figures are estimates from sourced aircraft payload assumptions, not weighed cargo. OpenSky coverage is uneven and thinner than paid tracking feeds. Kilogram totals exclude flights with no sourced payload.';
+  'Figures are estimates from sourced aircraft payload assumptions, not weighed cargo. Kilogram totals exclude flights with no sourced payload.';
+
+export function disclaimerFor(source: string | null | undefined): string {
+  if (source === 'opensky') {
+    return `${ESTIMATE_DISCLAIMER} OpenSky coverage is uneven and thinner than paid tracking feeds.`;
+  }
+  if (source === 'fixture') {
+    return `${ESTIMATE_DISCLAIMER} The latest successful run is the synthetic fixture, not OpenSky flight tracking.`;
+  }
+  return ESTIMATE_DISCLAIMER;
+}
 
 export interface ToolDefinition {
   name: string;
@@ -70,8 +80,9 @@ export async function getScopeMetadata(db: Db) {
       city: row.city,
     })),
     lookback_days: Number(lookback.rows[0]?.value ?? 90),
+    data_source: run?.source ?? null,
     last_successful_run: run,
-    disclaimer: ESTIMATE_DISCLAIMER,
+    disclaimer: disclaimerFor(run?.source),
     cannot_answer: ['yield', 'weighed cargo', 'load factor', 'forecasts', 'airports outside the in-scope set'],
   };
 }
@@ -141,8 +152,9 @@ export async function getCapacityByAirport(
     grain,
     run_id: run.id,
     rows,
+    data_source: run.source,
     totals: totals(rows),
-    payload_note: ESTIMATE_DISCLAIMER,
+    payload_note: disclaimerFor(run.source),
   };
 }
 
@@ -175,7 +187,17 @@ export async function getCapacityByRoute(
      ORDER BY period_start, body_category`,
     [run.id, origin, dest, grain, args.period_start ?? null, args.period_end ?? null, body],
   );
-  return { in_scope: true, origin, dest, grain, run_id: run.id, rows, totals: totals(rows), payload_note: ESTIMATE_DISCLAIMER };
+  return {
+    in_scope: true,
+    origin,
+    dest,
+    grain,
+    run_id: run.id,
+    data_source: run.source,
+    rows,
+    totals: totals(rows),
+    payload_note: disclaimerFor(run.source),
+  };
 }
 
 export async function getCapacityTrend(
@@ -235,7 +257,7 @@ export async function listTopRoutes(
      LIMIT $5`,
     [run.id, grain, args.airport?.toUpperCase() ?? null, args.period_start ?? null, limit],
   );
-  return { grain, metric, routes: rows, payload_note: ESTIMATE_DISCLAIMER };
+  return { grain, metric, data_source: run.source, routes: rows, payload_note: disclaimerFor(run.source) };
 }
 
 export async function listRecentAlerts(db: Db, args: { scope?: string; limit?: number }) {
