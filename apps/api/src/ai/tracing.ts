@@ -36,10 +36,7 @@ function traceEnvironment(): string {
   )
     .trim()
     .toLowerCase();
-  if (
-    /^[a-z0-9][a-z0-9_-]{0,39}$/.test(raw) &&
-    !raw.startsWith('langfuse')
-  ) {
+  if (/^[a-z0-9][a-z0-9_-]{0,39}$/.test(raw) && !raw.startsWith('langfuse')) {
     return raw;
   }
   return 'development';

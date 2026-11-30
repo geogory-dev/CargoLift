@@ -23,6 +23,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgres://cargolift:cargolift@localhost:5432/cargolift
+      CARGOLIFT_DATA_DIR: ${{ github.workspace }}/data
       JWT_SECRET: ci-only-secret-value
       ADMIN_EMAIL: admin@cargolift.local
       ADMIN_PASSWORD: change-me-admin

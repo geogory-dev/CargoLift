@@ -8,8 +8,39 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-DATA_DIR = REPO_ROOT / "data"
+
+def _repo_root() -> Path:
+    """Find the checkout by walking up from the working directory.
+
+    A non-editable install puts this module in site-packages, so the data
+    files cannot be found from ``__file__``.
+    """
+    start = Path.cwd().resolve()
+    for directory in (start, *start.parents):
+        if (
+            (directory / "data" / "aircraft_types.csv").is_file()
+            and (directory / "fixtures").is_dir()
+            and (directory / "db" / "migrations").is_dir()
+        ):
+            return directory
+    raise SystemExit(
+        "CargoLift repo was not found from the working directory. "
+        "Run from the repo, or set CARGOLIFT_DATA_DIR."
+    )
+
+
+def _data_dir(repo_root: Path) -> Path:
+    override = os.environ.get("CARGOLIFT_DATA_DIR", "").strip()
+    if not override:
+        return repo_root / "data"
+    path = Path(override).expanduser().resolve()
+    if not (path / "aircraft_types.csv").is_file():
+        raise SystemExit(f"CARGOLIFT_DATA_DIR has no aircraft_types.csv: {path}")
+    return path
+
+
+REPO_ROOT = _repo_root()
+DATA_DIR = _data_dir(REPO_ROOT)
 FIXTURES_DIR = REPO_ROOT / "fixtures"
 MIGRATIONS_DIR = REPO_ROOT / "db" / "migrations"
 
