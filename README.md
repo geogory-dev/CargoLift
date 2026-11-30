@@ -1,18 +1,46 @@
 # CargoLift
 
-CargoLift estimates deployed air-cargo capacity for a few Asia hubs and shows the split between freighter lift and belly-hold lift on passenger aircraft. It is a personal portfolio project. It is not an Enviros system and it is not a Rotate product.
+CargoLift is a free-time project that estimates how much air-cargo capacity leaves Hong Kong, Kuala Lumpur, and Singapore each week. It separates freighter lift from belly-hold lift on passenger aircraft.
 
-The kilograms are planning figures from cited aircraft documents. They are not weighed cargo. OpenSky coverage is uneven and thinner than a paid tracking feed. Unknown types stay visible.
+The kilogram figures are planning values taken from cited aircraft documents. OpenSky coverage is uneven and thinner than a paid tracking feed. Flights whose type cannot be classified stay visible, and they are left out of the kilogram totals.
 
-## What is built
+Screenshots below are from a local run of the synthetic fixture in `fixtures/flights.csv`.
 
-- A Python pipeline that ingests a synthetic fixture or, when you allow it, OpenSky flight records.
-- Classification from a versioned rules file, with payloads only where a public source is cited. See [docs/METHODS.md](docs/METHODS.md).
+![CargoLift landing page, with weekly freighter and belly estimates for Kuala Lumpur](docs/images/landing.png)
+
+## Dashboard
+
+The dashboard covers the three hubs in scope: Hong Kong (VHHH), Kuala Lumpur (WMKK), and Singapore (WSSS).
+
+**Overview.** Latest-week departing lift, the week-on-week change, open alerts, and the lanes between the hubs.
+
+![Overview of estimated departing lift for Hong Kong, Kuala Lumpur, and Singapore](docs/images/overview.png)
+
+**Explore.** Freighter, belly, and unknown lift for an airport or a route, by week or month, with a CSV export.
+
+![Explore view for Kuala Lumpur, split into freighter and belly](docs/images/explore.png)
+
+**Flights.** The individual flights behind a rollup, with type, body category, and the estimated kilograms attached to each one.
+
+![Flights departing Kuala Lumpur, with freighter and belly rows](docs/images/flights.png)
+
+**Alerts.** A signed-in rule compares the latest week or month with the one before. When the previous value is zero, no percentage is produced and no alert is raised.
+
+![Alert for a week-on-week jump on the Kuala Lumpur to Hong Kong lane](docs/images/alerts.png)
+
+**Analyst.** Questions are answered only from the loaded estimates for WMKK, WSSS, and VHHH. The model has no SQL. It calls the same seven tools as the MCP server, and numeric claims are checked against that tool output.
+
+![Analyst page with suggested questions about freighter and belly capacity](docs/images/analyst.png)
+
+## What is included
+
+- A Python pipeline that loads the synthetic fixture or, once OpenSky terms are confirmed, OpenSky flight records.
+- Classification from a versioned rules file. A payload is attached only where a public source is cited. See [docs/METHODS.md](docs/METHODS.md).
 - Postgres rollups by week and month, for routes and for departing airports.
-- A NestJS API over those rollups, plus paged flight drill-down, alert rules, and a grounded analyst.
+- A NestJS API over those rollups, with paged flight drill-down, alert rules, and the analyst.
 - An Angular dashboard: overview, explore, flights, alerts, analyst, and admin.
 - The same seven analyst tools behind an MCP stdio server.
-- An evaluation script that prints a real pass or fail once a Gemini key is set, and refuses to invent a score without one.
+- An evaluation script that prints a real pass or fail once a Gemini key is set, and exits without a score when the key is missing.
 
 ## Stack
 
@@ -71,6 +99,6 @@ npx playwright test
 
 Nothing in git is a real secret. `.env.example` lists the local demo passwords. Change them before any shared deploy. Production refuses to boot without a `JWT_SECRET` of at least 16 characters.
 
-## Contact
+## Repository
 
-The repository is https://github.com/geogory-dev/CargoLift. A contact email is still unset. There is no live demo in this repository until the OpenSky terms question is settled.
+https://github.com/geogory-dev/CargoLift
