@@ -57,8 +57,8 @@ function bodyLabel(value: string | null | undefined): string {
         <input
           name="origin"
           [value]="origin()"
-          (input)="origin.set(asCode($event))"
-          placeholder="WMKK"
+          (input)="onCode('origin', $event)"
+          placeholder="Any"
           maxlength="4"
           autocapitalize="characters"
           autocomplete="off"
@@ -70,8 +70,8 @@ function bodyLabel(value: string | null | undefined): string {
         <input
           name="dest"
           [value]="dest()"
-          (input)="dest.set(asCode($event))"
-          placeholder="VHHH"
+          (input)="onCode('dest', $event)"
+          placeholder="Any"
           maxlength="4"
           autocapitalize="characters"
           autocomplete="off"
@@ -80,11 +80,11 @@ function bodyLabel(value: string | null | undefined): string {
       </label>
       <label class="field">
         <span class="field-label">From</span>
-        <input name="from" type="date" [value]="from()" (input)="from.set(asDate($event))" />
+        <input name="from" type="date" [value]="from()" (input)="onDate('from', $event)" />
       </label>
       <label class="field">
         <span class="field-label">To</span>
-        <input name="to" type="date" [value]="to()" (input)="to.set(asDate($event))" />
+        <input name="to" type="date" [value]="to()" (input)="onDate('to', $event)" />
       </label>
       <button class="btn btn-primary" type="submit" [disabled]="loading()">Apply</button>
     </form>
@@ -159,6 +159,7 @@ export class FlightsPage implements OnInit {
   protected readonly bodyLabel = bodyLabel;
 
   private generation = 0;
+  private filterTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly api: Api,
@@ -174,15 +175,25 @@ export class FlightsPage implements OnInit {
     void this.reload();
   }
 
-  asCode(event: Event) {
-    return (event.target as HTMLInputElement).value.toUpperCase();
+  onCode(field: 'origin' | 'dest', event: Event) {
+    const value = (event.target as HTMLInputElement).value.toUpperCase();
+    if (field === 'origin') this.origin.set(value);
+    else this.dest.set(value);
+    this.queueReload();
   }
 
-  asDate(event: Event) {
-    return (event.target as HTMLInputElement).value;
+  onDate(field: 'from' | 'to', event: Event) {
+    const value = (event.target as HTMLInputElement).value;
+    if (field === 'from') this.from.set(value);
+    else this.to.set(value);
+    this.queueReload();
   }
 
   async reload() {
+    if (this.filterTimer) {
+      clearTimeout(this.filterTimer);
+      this.filterTimer = null;
+    }
     const generation = ++this.generation;
     this.loading.set(true);
     this.loadingMore.set(false);
@@ -225,6 +236,11 @@ export class FlightsPage implements OnInit {
       if (generation !== this.generation) return;
       this.error.set((error as { message?: string }).message ?? 'Could not load flights.');
     }
+  }
+
+  private queueReload() {
+    if (this.filterTimer) clearTimeout(this.filterTimer);
+    this.filterTimer = setTimeout(() => void this.reload(), 300);
   }
 }
 
