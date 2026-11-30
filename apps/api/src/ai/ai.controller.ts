@@ -1,12 +1,17 @@
 import { Controller, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { listTools, runTool } from '@cargolift/analyst-tools';
 import type { Request, Response } from 'express';
-import { Langfuse } from 'langfuse';
 import { SessionGuard } from '../auth/guards';
 import { capDecision } from '../common/cap';
 import { ungroundedNumbers } from '../common/grounding';
 import { DatabaseService } from '../database.service';
 import { ANALYST_SYSTEM_PROMPT } from './prompt';
+import {
+  flushTraces,
+  recordGrounding,
+  tracingEnabled,
+  withAnalystTrace,
+} from './tracing';
 
 @Controller('ai')
 @UseGuards(SessionGuard)
@@ -56,50 +61,14 @@ export class AiController {
 
     const collected: unknown[] = [];
     const names: string[] = [];
-    const langfuse = this.tracer();
-    const trace = langfuse?.trace({
-      name: 'cargolift-analyst',
-      input: question,
-      userId: userId ?? undefined,
-    });
 
     try {
-      const ai = await import('ai');
-      const google = await import('@ai-sdk/google');
-      const tools: import('ai').ToolSet = {};
-      for (const item of listTools()) {
-        tools[item.name] = ai.tool({
-          description: item.description,
-          inputSchema: item.schema,
-          execute: async (args: unknown) => {
-            const result = await runTool(this.db, item.name, args);
-            names.push(item.name);
-            collected.push(result);
-            res.write(
-              `data: ${JSON.stringify({ type: 'tool', name: item.name })}\n\n`,
-            );
-            return result;
-          },
-        });
-      }
-      const result = ai.streamText({
-        model: google.createGoogleGenerativeAI({ apiKey })(
-          process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-        ),
-        system: ANALYST_SYSTEM_PROMPT,
-        prompt: question,
-        tools,
-        stopWhen: ai.stepCountIs(6),
-      });
-      res.status(200);
-      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-      res.setHeader('Cache-Control', 'no-cache');
-      res.setHeader('Connection', 'keep-alive');
-      let answer = '';
-      for await (const delta of result.textStream) {
-        answer += delta;
-        res.write(`data: ${JSON.stringify({ type: 'text', delta })}\n\n`);
-      }
+      const traced = await withAnalystTrace(
+        { question, userId },
+        () => this.streamAnswer(res, question, apiKey, collected, names),
+        (answer) => answer,
+      );
+      const answer = traced.result;
       const stray = ungroundedNumbers(answer, question, collected);
       const groundingWarning =
         stray.length > 0
@@ -110,15 +79,14 @@ export class AiController {
           `data: ${JSON.stringify({ type: 'text', delta: `\n\n${groundingWarning}` })}\n\n`,
         );
       }
-      trace?.update({ output: answer });
-      const generation = trace?.generation({
-        name: 'gemini',
-        model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-        input: question,
-        output: answer,
-      });
-      generation?.end();
-      await langfuse?.flushAsync();
+      if (traced.traceId) {
+        recordGrounding(
+          traced.traceId,
+          slot.id,
+          groundingWarning === null,
+          groundingWarning,
+        );
+      }
       await this.db.query(
         `UPDATE ai_queries
          SET answer = $2, tools_called = $3::jsonb, langfuse_trace_id = $4, grounding_warning = $5
@@ -127,12 +95,12 @@ export class AiController {
           slot.id,
           answer,
           JSON.stringify(names),
-          trace?.id ?? null,
+          traced.traceId,
           groundingWarning,
         ],
       );
       res.write(
-        `data: ${JSON.stringify({ type: 'done', groundingWarning, tools: names, traceId: trace?.id ?? null })}\n\n`,
+        `data: ${JSON.stringify({ type: 'done', groundingWarning, tools: names, traceId: traced.traceId })}\n\n`,
       );
       res.end();
     } catch (error) {
@@ -149,18 +117,66 @@ export class AiController {
       }
       res.write(`data: ${JSON.stringify({ type: 'error', message })}\n\n`);
       res.end();
+    } finally {
+      await flushTraces();
     }
   }
 
-  private tracer(): Langfuse | null {
-    const publicKey = process.env.LANGFUSE_PUBLIC_KEY;
-    const secretKey = process.env.LANGFUSE_SECRET_KEY;
-    if (!publicKey || !secretKey) return null;
-    return new Langfuse({
-      publicKey,
-      secretKey,
-      baseUrl: process.env.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com',
+  private async streamAnswer(
+    res: Response,
+    question: string,
+    apiKey: string,
+    collected: unknown[],
+    names: string[],
+  ): Promise<string> {
+    const ai = await import('ai');
+    const google = await import('@ai-sdk/google');
+    const tools: import('ai').ToolSet = {};
+    for (const item of listTools()) {
+      tools[item.name] = ai.tool({
+        description: item.description,
+        inputSchema: item.schema,
+        execute: async (args: unknown) => {
+          const result = await runTool(this.db, item.name, args);
+          names.push(item.name);
+          collected.push(result);
+          res.write(
+            `data: ${JSON.stringify({ type: 'tool', name: item.name })}\n\n`,
+          );
+          return result;
+        },
+      });
+    }
+    const result = ai.streamText({
+      model: google.createGoogleGenerativeAI({ apiKey })(
+        process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      ),
+      system: ANALYST_SYSTEM_PROMPT,
+      prompt: question,
+      tools,
+      stopWhen: ai.stepCountIs(6),
+      telemetry: tracingEnabled()
+        ? { functionId: 'generate-analyst-answer' }
+        : { isEnabled: false },
     });
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    let answer = '';
+    for await (const part of result.fullStream) {
+      if (part.type === 'text-delta') {
+        answer += part.text;
+        res.write(
+          `data: ${JSON.stringify({ type: 'text', delta: part.text })}\n\n`,
+        );
+      } else if (part.type === 'error') {
+        throw part.error instanceof Error
+          ? part.error
+          : new Error('The model call failed.');
+      }
+    }
+    return answer;
   }
 
   private async reserve(userId: string | null, question: string) {

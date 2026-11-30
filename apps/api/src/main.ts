@@ -10,6 +10,13 @@ loadEnv({ path: resolve(process.cwd(), '.env') });
 loadEnv({ path: resolve(process.cwd(), '../../.env') });
 
 async function bootstrap() {
+  const { startTracing } = await import('./ai/tracing');
+  try {
+    await startTracing();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'error';
+    console.error(`Langfuse tracing did not start. ${message}`);
+  }
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api/v1');
   app.use(cookieParser());
